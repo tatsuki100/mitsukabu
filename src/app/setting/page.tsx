@@ -117,21 +117,22 @@ const SettingPage = () => {
       <div className="bg-blue-50 border border-blue-200 p-4 rounded">
         <h1 className="text-2xl font-bold mb-1">株価データ設定</h1>
         <p>株価データは毎日16時ごろ（月〜金曜日）にLambda関数で自動更新されます。</p>
-        <p>※毎年8月末に最新のJPX400銘柄リストを更新してください。（<a href="https://www.torezista.com/tool/jpx400/" target='_blank' className='text-blue-500 underline'>ダウンロードリンク</a>）</p>
+        <p>※毎年8月末ごろにJPX400銘柄を更新してください。</p>
         <h2 className='mt-6 font-bold text-lg'>更新履歴</h2>
         <ul>
+          <li>2026.12.31 - JPX400銘柄更新</li>
           <li>2026.10.20 - クロスV条件の修正・トレンド確認期間UIの追加</li>
           <li>2026.09.10 - 全てクリアボタンの追加</li>
           <li>2026.03.15 - 読み込み中アニメーションの改修</li>
           <li>2026.03.08 - 会員登録機能＆株価の自動更新機能実装</li>
           <li>2026.03.07 - データベース化に伴うバックアップメール廃止</li>
           <li>2025.12.10 - 検討銘柄新設＆バックアップメール改修</li>
-          <li>2025.12.6 - ページネーション改修</li>
+          <li>2025.12.06 - ページネーション改修</li>
           <li>2025.11.29 - 3141上場廃止</li>
           <li>2025.09.18 - 株価データがnullの場合のスキップ表示を実装</li>
           <li>2025.09.17 - localstorage上限時の自動圧縮を5MBから4.7MBに引き下げ</li>
           <li>2025.09.16 - 観察銘柄とメモのバックアップ機能を追加</li>
-          <li>2025.09.15 - <span className='font-bold'>JPX400銘柄更新</span></li>
+          <li>2025.09.15 - JPX400銘柄更新</li>
           <li>2025.09.14 - RSIの計算期間を14日から9日に変更</li>
           <li>2025.09.12 - localstorageの5MB上限を改善</li>
           <li>2025.08.03 - デプロイ</li>
