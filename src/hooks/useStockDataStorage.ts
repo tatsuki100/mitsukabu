@@ -123,6 +123,12 @@ const fetchStockDataFromApi = (): Promise<StoredStockData | null> => {
   return apiDataPromise;
 };
 
+// 銘柄コードの昇順比較（「417A」のような英字入りコードがあるため、数値ではなく文字列で比較する）
+const compareByStockCode = (a: StoredStock, b: StoredStock): number => {
+  if (a.code === b.code) return 0;
+  return a.code < b.code ? -1 : 1;
+};
+
 export const useStockDataStorage = (): UseStockDataStorageReturn => {
   const [storedData, setStoredData] = useState<StoredStockData | null>(null);
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -314,12 +320,8 @@ export const useStockDataStorage = (): UseStockDataStorageReturn => {
 
     const favoriteStocks = storedData.stocks.filter(stock => favorites.includes(stock.code));
 
-    // 銘柄コード（数値）で昇順ソート
-    return favoriteStocks.sort((a, b) => {
-      const codeA = parseInt(a.code, 10);
-      const codeB = parseInt(b.code, 10);
-      return codeA - codeB;
-    });
+    // 銘柄コードで昇順ソート
+    return favoriteStocks.sort(compareByStockCode);
   };
 
   // 保有銘柄追加
@@ -387,12 +389,8 @@ export const useStockDataStorage = (): UseStockDataStorageReturn => {
 
     const consideringStocks = storedData.stocks.filter(stock => considering.includes(stock.code));
 
-    // 銘柄コード（数値）で昇順ソート
-    return consideringStocks.sort((a, b) => {
-      const codeA = parseInt(a.code, 10);
-      const codeB = parseInt(b.code, 10);
-      return codeA - codeB;
-    });
+    // 銘柄コードで昇順ソート
+    return consideringStocks.sort(compareByStockCode);
   };
 
   // 銘柄ステータス取得（排他制御付き統合機能）

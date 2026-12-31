@@ -156,7 +156,7 @@ const TurnBackContent = () => {
           <h3 className="text-xl font-bold mb-2">検索結果が見つかりません</h3>
           <p className="mb-4">「{searchQuery}」に該当する銘柄がありません。</p>
           <div className="text-sm text-gray-600 mb-4">
-            <p>・銘柄コードは4桁の数字で入力してください（例：7203）</p>
+            <p>・銘柄コードは4桁の英数字で入力してください（例：7203、417A）</p>
             <p>・銘柄名は一部だけでも検索できます（例：トヨタ）</p>
           </div>
           <button

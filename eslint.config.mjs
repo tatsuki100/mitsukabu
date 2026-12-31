@@ -10,6 +10,8 @@ const compat = new FlatCompat({
 });
 
 const eslintConfig = [
+  // lambda/dist は npm run package で自動生成されるファイルのため、チェック対象から外す
+  { ignores: ["lambda/dist/**"] },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
 ];
 

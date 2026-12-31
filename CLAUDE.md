@@ -172,7 +172,6 @@ Step 4: 既存機能が消えていないか確認する
 ```
 mitsukabu/
 ├── public/
-│   ├── jpx400.csv          # JPX400銘柄リスト（銘柄コード・銘柄名）
 │   ├── favicon.ico
 │   ├── og-image.jpg
 │   └── robots.txt
@@ -224,7 +223,6 @@ mitsukabu/
 │   │   └── StockStatusButton.tsx  # 銘柄ステータス選択ボタン（ロータリー式）
 │   │
 │   ├── hooks/               # カスタムフック
-│   │   ├── useJPX400Stocks.ts      # JPX400銘柄リスト取得（CSV）
 │   │   ├── useStockDataStorage.ts  # 株価データ取得（API）+ 銘柄ステータス管理（API）
 │   │   ├── useStockMemo.ts         # 銘柄メモ管理（API + デバウンス）
 │   │   ├── useStockScreening.ts    # スクリーニング条件判定
@@ -244,8 +242,8 @@ mitsukabu/
 │   ├── index.ts             # エントリーポイント（handler）
 │   ├── fetchYahooFinance.ts # Yahoo Finance APIリクエスト + リトライ
 │   ├── convertData.ts       # データ変換（DailyData/StoredStock）
-│   ├── database.ts          # Neon DB接続 + UPSERT処理
-│   ├── jpx400.csv           # 銘柄リスト（Lambda用同梱）
+│   ├── database.ts          # Neon DB接続 + UPSERT処理 + CSVにない銘柄の削除
+│   ├── jpx400.csv           # JPX400銘柄リストの原本（更新手順: docs/JPX400銘柄の更新手順.md）
 │   ├── package.json
 │   └── tsconfig.json
 │
@@ -355,7 +353,6 @@ StockCard → saveMemo() → ローカルstate即座更新 + 500msデバウン�
 |------|----------|------|
 | `useStockDataStorage` | `/src/hooks/useStockDataStorage.ts` | 株価データ取得（API）。観察・検討・保有銘柄の管理（API + 楽観的更新）。`getStockStatus`/`setStockStatus`で排他制御 |
 | `useStockMemo` | `/src/hooks/useStockMemo.ts` | 銘柄ごとのメモ管理（API + 500msデバウンス + 楽観的更新） |
-| `useJPX400Stocks` | `/src/hooks/useJPX400Stocks.ts` | CSVからJPX400銘柄リスト読み込み |
 | `useStockScreening` | `/src/hooks/useStockScreening.ts` | テクニカル分析（ターンバック・クロスV判定） |
 | `usePagination` | `/src/hooks/usePagination.ts` | ページネーション機能。ページ状態管理、キーボード操作、ページ番号生成 |
 

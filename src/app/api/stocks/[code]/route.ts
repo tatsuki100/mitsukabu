@@ -15,14 +15,6 @@ export async function GET(
   try {
     const { code: stockCode } = await context.params;
 
-    // 銘柄コードのバリデーション
-    if (!stockCode || !/^\d{4}$/.test(stockCode)) {
-      return NextResponse.json(
-        { error: '無効な銘柄コードです。4桁の数字を入力してください。' },
-        { status: 400 }
-      );
-    }
-
     const sql = getDb();
 
     const rows = await sql`

@@ -6724,25 +6724,36 @@ var export_escapeLiteral = ct.escapeLiteral;
 var export_types = ct.types;
 
 // database.ts
-var saveAllStocksToDb = async (results) => {
+var saveAllStocksToDb = async (results, csvStockCodes) => {
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) {
     throw new Error("DATABASE_URL environment variable is not set");
   }
   const sql = cs(databaseUrl);
   console.log(`DB\u4FDD\u5B58\u958B\u59CB: ${results.length}\u9298\u67C4\u3092\u30C8\u30E9\u30F3\u30B6\u30AF\u30B7\u30E7\u30F3\u3067UPSERT`);
-  await sql.transaction(
-    results.map(
-      (result) => sql`INSERT INTO stock_data (stock_code, stock_name, daily_data, last_update)
-      VALUES (${result.stockCode}, ${result.stockName}, ${JSON.stringify(result.dailyData)}, CURRENT_TIMESTAMP)
-      ON CONFLICT (stock_code)
-      DO UPDATE SET
-        stock_name = EXCLUDED.stock_name,
-        daily_data = EXCLUDED.daily_data,
-        last_update = CURRENT_TIMESTAMP`
-    )
+  const upsertQueries = results.map(
+    (result) => sql`INSERT INTO stock_data (stock_code, stock_name, daily_data, last_update)
+    VALUES (${result.stockCode}, ${result.stockName}, ${JSON.stringify(result.dailyData)}, CURRENT_TIMESTAMP)
+    ON CONFLICT (stock_code)
+    DO UPDATE SET
+      stock_name = EXCLUDED.stock_name,
+      daily_data = EXCLUDED.daily_data,
+      last_update = CURRENT_TIMESTAMP`
   );
+  const deleteQueries = csvStockCodes === null ? [] : [
+    sql`DELETE FROM stock_data
+    WHERE stock_code <> ALL(${csvStockCodes}::text[])
+    RETURNING stock_code, stock_name`
+  ];
+  const queryResults = await sql.transaction([...upsertQueries, ...deleteQueries]);
   console.log(`DB\u4FDD\u5B58\u5B8C\u4E86: ${results.length}\u9298\u67C4`);
+  if (csvStockCodes !== null) {
+    const deletedRows = queryResults[queryResults.length - 1];
+    console.log(`CSV\u306B\u306A\u3044\u9298\u67C4\u3092\u524A\u9664: ${deletedRows.length}\u9298\u67C4`);
+    if (deletedRows.length > 0) {
+      console.log("\u524A\u9664\u9298\u67C4:", deletedRows.map((row) => `${row.stock_code}(${row.stock_name})`).join(", "));
+    }
+  }
 };
 var callRevalidateEndpoint = async () => {
   const revalidateUrl = process.env.REVALIDATE_URL;
@@ -6766,6 +6777,7 @@ var callRevalidateEndpoint = async () => {
 };
 
 // index.ts
+var MIN_STOCKS_FOR_DELETE = 380;
 var handler = async () => {
   const startTime = Date.now();
   console.log("=== \u682A\u4FA1\u30C7\u30FC\u30BF\u53D6\u5F97\u30D0\u30C3\u30C1\u51E6\u7406\u958B\u59CB ===");
@@ -6807,8 +6819,16 @@ var handler = async () => {
     if (failedResults.length > 0) {
       console.log("\u5931\u6557\u9298\u67C4:", failedResults.map((r) => `${r.stockCode}(${r.error})`).join(", "));
     }
+    const csvStockCodes = [...new Set(stockList.map((stock) => stock.code))];
+    const isTestMode = Boolean(process.env.TEST_LIMIT);
+    const canDelete = !isTestMode && csvStockCodes.length >= MIN_STOCKS_FOR_DELETE;
+    if (isTestMode) {
+      console.log("\u30C6\u30B9\u30C8\u30E2\u30FC\u30C9\u306E\u305F\u3081\u3001CSV\u306B\u306A\u3044\u9298\u67C4\u306E\u524A\u9664\u3092\u30B9\u30AD\u30C3\u30D7");
+    } else if (!canDelete) {
+      console.error(`CSV\u306E\u9298\u67C4\u6570\u304C${csvStockCodes.length}\u4EF6\uFF08${MIN_STOCKS_FOR_DELETE}\u4EF6\u672A\u6E80\uFF09\u306E\u305F\u3081\u3001CSV\u306B\u306A\u3044\u9298\u67C4\u306E\u524A\u9664\u3092\u30B9\u30AD\u30C3\u30D7\u3002CSV\u306E\u5185\u5BB9\u3092\u78BA\u8A8D\u3057\u3066\u304F\u3060\u3055\u3044`);
+    }
     if (successResults.length > 0) {
-      await saveAllStocksToDb(successResults);
+      await saveAllStocksToDb(successResults, canDelete ? csvStockCodes : null);
       try {
         await callRevalidateEndpoint();
       } catch (revalidateError) {

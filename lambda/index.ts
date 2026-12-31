@@ -17,6 +17,9 @@ type StockListRow = {
   '銘柄': string;
 };
 
+// CSVの銘柄数がこの値を下回る場合は、CSVの破損とみなしてDBからの銘柄削除を行わない
+const MIN_STOCKS_FOR_DELETE = 380;
+
 // Lambda handler
 export const handler = async (): Promise<{ statusCode: number; body: string }> => {
   const startTime = Date.now();
@@ -78,9 +81,20 @@ export const handler = async (): Promise<{ statusCode: number; body: string }> =
       console.log('失敗銘柄:', failedResults.map(r => `${r.stockCode}(${r.error})`).join(', '));
     }
 
-    // 4. 一括DB保存（トランザクション）
+    // 4. 一括DB保存 + CSVにない銘柄の削除（トランザクション）
+    // 削除の判定にはCSVの全銘柄を使う（取得に失敗しただけの銘柄を消さないため）
+    const csvStockCodes = [...new Set(stockList.map(stock => stock.code))];
+    const isTestMode = Boolean(process.env.TEST_LIMIT);
+    const canDelete = !isTestMode && csvStockCodes.length >= MIN_STOCKS_FOR_DELETE;
+
+    if (isTestMode) {
+      console.log('テストモードのため、CSVにない銘柄の削除をスキップ');
+    } else if (!canDelete) {
+      console.error(`CSVの銘柄数が${csvStockCodes.length}件（${MIN_STOCKS_FOR_DELETE}件未満）のため、CSVにない銘柄の削除をスキップ。CSVの内容を確認してください`);
+    }
+
     if (successResults.length > 0) {
-      await saveAllStocksToDb(successResults);
+      await saveAllStocksToDb(successResults, canDelete ? csvStockCodes : null);
 
       // 5. DB更新成功後、Vercelのキャッシュを破棄（イベント駆動）
       try {
